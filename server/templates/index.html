@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <h1>ESP32 Web Server</h1>
+</body>
+<script>
+    const apiUrl = "/api/status";
+    async function fetchStatus() {  
+        try {
+            const response = await fetch(apiUrl);
+            const data = await response.json();
+            document.body.innerHTML += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+        } catch (error) {
+            console.error("Erreur lors de la récupération des données :", error);
+        }
+    }
+    fetchStatus();
+</script>
+</html>

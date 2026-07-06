@@ -1,6 +1,14 @@
-from flask import Flask, request
+from flask import Flask, request, render_template
 import paho.mqtt.client as mqtt
 import json
+import time
+from utils import choose_car, read_map
+from fleet_manager import FleetManager
+
+with open("maps/labo.json") as f:
+    map_data = json.load(f)
+
+fleet = FleetManager(map_data)
 
 app = Flask(__name__)
 
@@ -18,6 +26,8 @@ TOPIC_PUB = "hestim/esp32/commande"
 # Callback MQTT
 # =====================================
 
+cars_status = {}
+
 def on_connect(client, userdata, flags, reason_code, properties=None):
     print("Connecté au broker MQTT")
 
@@ -32,13 +42,22 @@ def on_message(client, userdata, msg):
     print("Topic :", msg.topic)
     print("Message :", message)
 
-    # Si c'est du JSON
     try:
         data = json.loads(message)
-        print(data)
-    except:
-        pass
 
+        device = data["device"]
+
+        cars_status[device] = {
+            "position": data["position"],
+            "battery": data["battery"],
+            "busy": data["busy"],
+            "last_seen": time.time()
+        }
+
+        print(cars_status)
+
+    except Exception as e:
+        print(e)
 
 # =====================================
 # Client MQTT
@@ -59,7 +78,13 @@ client.loop_start()
 
 @app.route("/")
 def index():
-    return "Serveur Flask + MQTT"
+    mission = fleet.choose_car(
+        cars_status,
+        "B3"
+    )
+
+    print("mission: ", json.dumps(mission, indent=4))
+    return render_template("index.html")
 
 
 @app.route("/envoyer")
@@ -86,6 +111,26 @@ def envoyer_json():
     )
 
     return "JSON envoyé"
+
+# API 
+
+@app.route("/api/status")
+def api_status():
+    return json.dumps(cars_status)
+
+@app.route("/api/send_tasks", methods=["POST"])
+def api_send_tasks():
+    data = request.get_json()
+
+    if not data:
+        return json.dumps({"error": "Aucune donnée reçue"}), 400
+
+    client.publish(
+        TOPIC_PUB,
+        json.dumps(data)
+    )
+
+    return json.dumps({"success": True})
 
 
 if __name__ == "__main__":
