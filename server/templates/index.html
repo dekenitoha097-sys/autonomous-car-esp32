@@ -1,24 +1,169 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Fleet Manager</title>
 </head>
+
 <body>
-    <h1>ESP32 Web Server</h1>
-</body>
-<script>
-    const apiUrl = "/api/status";
-    async function fetchStatus() {  
-        try {
-            const response = await fetch(apiUrl);
-            const data = await response.json();
-            document.body.innerHTML += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
-        } catch (error) {
-            console.error("Erreur lors de la récupération des données :", error);
+
+    <h1>ESP32 Fleet Manager</h1>
+
+    <label for="nodes">Destination :</label>
+
+    <select id="nodes">
+    </select>
+
+    <button id="sendMission">
+        Envoyer la mission
+    </button>
+
+    <h2>État des voitures</h2>
+
+    <pre id="status"></pre>
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", () => {
+
+            fetchStatus();
+            fetchNodes();
+
+            document
+                .getElementById("sendMission")
+                .addEventListener("click", sendMission);
+
+        });
+
+        //--------------------------------------------------
+        // Charger le status
+        //--------------------------------------------------
+
+        async function fetchStatus() {
+
+            try {
+
+                const response = await fetch("/api/status");
+
+                if (!response.ok)
+                    throw new Error("Erreur HTTP " + response.status);
+
+                const data = await response.json();
+
+                document.getElementById("status").textContent =
+                    JSON.stringify(data, null, 2);
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+            }
+
         }
-    }
-    fetchStatus();
-</script>
+
+        //--------------------------------------------------
+        // Charger les noeuds
+        //--------------------------------------------------
+
+        async function fetchNodes() {
+
+            try {
+
+                const response = await fetch("/api/nodes");
+
+                if (!response.ok)
+                    throw new Error("Erreur HTTP " + response.status);
+
+                const nodes = await response.json();
+
+                const select = document.getElementById("nodes");
+
+                select.innerHTML = "";
+
+                nodes.forEach(node => {
+
+                    const option = document.createElement("option");
+
+                    option.value = node;
+                    option.textContent = node;
+
+                    select.appendChild(option);
+
+                });
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+            }
+
+        }
+
+        //--------------------------------------------------
+        // Envoyer une mission
+        //--------------------------------------------------
+
+        async function sendMission() {
+
+            const destination = document.getElementById("nodes").value;
+
+            if (!destination) {
+
+                alert("Choisissez une destination.");
+
+                return;
+
+            }
+
+            const mission = {
+
+                destination: destination
+
+            };
+
+            console.log("Mission :", mission);
+
+            try {
+
+                const response = await fetch("/api/create_mission", {
+
+                    method: "POST",
+
+                    headers: {
+
+                        "Content-Type": "application/json"
+
+                    },
+
+                    body: JSON.stringify(mission)
+
+                });
+
+                console.log("Status HTTP :", response.status);
+
+                const result = await response.json();
+
+                console.log(result);
+
+                alert("Mission envoyée !");
+
+                fetchStatus();
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+            }
+
+        }
+
+    </script>
+
+</body>
+
 </html>

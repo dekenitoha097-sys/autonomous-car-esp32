@@ -7,9 +7,9 @@
 
 // HERA : Hestim experimental robotic assistant
 
-const char* DEVICE_NAME = "HERA_X1";
+const char* DEVICE_NAME = "HERA_X2";
 
-const char* MQTT_SERVER = "192.168.11.115";
+const char* MQTT_SERVER = "172.16.20.161";
 const int MQTT_PORT = 1883;
 
 const char* TOPIC_SUB = "hestim/esp32/commande";
