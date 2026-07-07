@@ -17,3 +17,8 @@ const char* TOPIC_PUB = "hestim/esp32/status";
 
 String position = "A1";
 bool busy = false;
+
+const int LEFT_IR = 34;
+const int RIGHT_IR = 35;
+
+int motor_speed = 150; // Vitesse maximale
