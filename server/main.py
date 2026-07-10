@@ -223,6 +223,9 @@ def mission_finished():
 def get_waiting_missions():
     return json.dumps({"missions": fleet.get_waiting_missions()})
 
+@app.route("/api/get_running_missions")
+def get_running_missions():
+    return json.dumps({"missions": fleet.get_running_missions()})
 # ====================================================
 # Lancement
 # ====================================================

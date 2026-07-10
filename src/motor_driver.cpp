@@ -63,3 +63,27 @@ void stopMotors()
     analogWrite(ENA, 0);
     analogWrite(ENB, 0);
 }
+
+
+void followLine()
+{
+    bool left = digitalRead(LEFT_IR);
+    bool right = digitalRead(RIGHT_IR);
+
+    if (!left && !right)
+    {
+        moveForward();
+    }
+    else if (left && !right)
+    {
+        turnLeft();
+    }
+    else if (!left && right)
+    {
+        turnRight();
+    }
+    else
+    {
+        moveForward();
+    }
+}

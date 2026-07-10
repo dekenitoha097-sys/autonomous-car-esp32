@@ -1,0 +1,118 @@
+{
+  "map": "HESTIM",
+  "nodes": {
+    "A1": {
+      "type": "intersection",
+      "x": 0,
+      "y": 0,
+      "rfid": "73 99 51 0E",
+      "neighbors": [
+        {
+          "node": "A2",
+          "distance": 120,
+          "action": "RIGHT"
+        },
+        {
+          "node": "B1",
+          "distance": 80,
+          "action": "STRAIGHT"
+        }
+      ]
+    },
+
+    "A2": {
+      "type": "intersection",
+      "x": 120,
+      "y": 0,
+      "rfid": "4A 20 00 03",
+      "neighbors": [
+        {
+          "node": "A1",
+          "distance": 120,
+          "action": "LEFT"
+        },
+        {
+          "node": "A3",
+          "distance": 90,
+          "action": "RIGHT"
+        }
+      ]
+    },
+
+    "A3": {
+      "type": "intersection",
+      "x": 210,
+      "y": 0,
+      "rfid": "C5 D6 3E 6F",
+      "neighbors": [
+        {
+          "node": "A2",
+          "distance": 90,
+          "action": "LEFT"
+        },
+        {
+          "node": "B3",
+          "distance": 100,
+          "action": "STRAIGHT"
+        }
+      ]
+    },
+
+    "B1": {
+      "type": "intersection",
+      "x": 0,
+      "y": 80,
+      "rfid": "D6 E7 4F 70",
+      "neighbors": [
+        {
+          "node": "A1",
+          "distance": 80,
+          "action": "STRAIGHT"
+        },
+        {
+          "node": "B2",
+          "distance": 90,
+          "action": "RIGHT"
+        }
+      ]
+    },
+
+    "B2": {
+      "type": "intersection",
+      "x": 90,
+      "y": 80,
+      "rfid": "E7 F8 50 81",
+      "neighbors": [
+        {
+          "node": "B1",
+          "distance": 90,
+          "action": "LEFT"
+        },
+        {
+          "node": "B3",
+          "distance": 100,
+          "action": "RIGHT"
+        }
+      ]
+    },
+
+    "B3": {
+      "type": "intersection",
+      "x": 190,
+      "y": 80,
+      "rfid": "F8 09 61 92",
+      "neighbors": [
+        {
+          "node": "B2",
+          "distance": 100,
+          "action": "LEFT"
+        },
+        {
+          "node": "A3",
+          "distance": 100,
+          "action": "STRAIGHT"
+        }
+      ]
+    }
+  }
+}

@@ -10,6 +10,8 @@ void turnLeft();
 void turnRight();
 void stopMotors();
 
+void followLine();
+
 
 #endif // MOTOR_DRIVER_H
     

@@ -1,5 +1,6 @@
 import heapq
 import uuid
+import threading
 
 
 class FleetManager:
@@ -11,6 +12,10 @@ class FleetManager:
         self.waiting_missions = []
         self.running_missions = {}
         self.finished_missions = {}
+
+        # Protege les 3 listes contre les acces concurrents
+        # (thread d'attribution automatique + routes Flask)
+        self._lock = threading.Lock()
 
     # -------------------------------------------------
     # Dijkstra
@@ -150,7 +155,7 @@ class FleetManager:
         }
 
     # -------------------------------------------------
-    # Création d'une mission
+    # Creation d'une mission
     # -------------------------------------------------
 
     def create_mission(self, destination):
@@ -165,7 +170,8 @@ class FleetManager:
             "status": "WAITING"
         }
 
-        self.waiting_missions.append(mission)
+        with self._lock:
+            self.waiting_missions.append(mission)
 
         return mission
 
@@ -176,34 +182,35 @@ class FleetManager:
     def assign_waiting_missions(self, cars_status):
 
         assigned = []
-
         remaining = []
 
-        for mission in self.waiting_missions:
+        with self._lock:
 
-            car = self.choose_car(
-                cars_status,
-                mission["destination"]
-            )
+            for mission in self.waiting_missions:
 
-            if car is None:
-                remaining.append(mission)
-                continue
+                car = self.choose_car(
+                    cars_status,
+                    mission["destination"]
+                )
 
-            mission["device"] = car["device"]
-            mission["distance"] = car["distance"]
-            mission["path"] = car["path"]
-            mission["actions"] = car["actions"]
-            mission["status"] = "RUNNING"
+                if car is None:
+                    remaining.append(mission)
+                    continue
 
-            # On marque la voiture occupée
-            cars_status[car["device"]]["busy"] = True
+                mission["device"] = car["device"]
+                mission["distance"] = car["distance"]
+                mission["path"] = car["path"]
+                mission["actions"] = car["actions"]
+                mission["status"] = "RUNNING"
 
-            self.running_missions[mission["mission_id"]] = mission
+                # On marque la voiture occupee
+                cars_status[car["device"]]["busy"] = True
 
-            assigned.append(mission)
+                self.running_missions[mission["mission_id"]] = mission
 
-        self.waiting_missions = remaining
+                assigned.append(mission)
+
+            self.waiting_missions = remaining
 
         return assigned
 
@@ -213,14 +220,14 @@ class FleetManager:
 
     def finish_mission(self, mission_id):
 
-        if mission_id not in self.running_missions:
-            return None
+        with self._lock:
 
-        mission = self.running_missions.pop(mission_id)
+            if mission_id not in self.running_missions:
+                return None
 
-        mission["status"] = "FINISHED"
-
-        self.finished_missions[mission_id] = mission
+            mission = self.running_missions.pop(mission_id)
+            mission["status"] = "FINISHED"
+            self.finished_missions[mission_id] = mission
 
         return mission
 
@@ -229,11 +236,13 @@ class FleetManager:
     # -------------------------------------------------
 
     def get_waiting_missions(self):
-        return self.waiting_missions
+        with self._lock:
+            return list(self.waiting_missions)
 
     def get_running_missions(self):
-        return self.running_missions
+        with self._lock:
+            return dict(self.running_missions)
 
     def get_finished_missions(self):
-        return self.finished_missions
-    
+        with self._lock:
+            return dict(self.finished_missions)

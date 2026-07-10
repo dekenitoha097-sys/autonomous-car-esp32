@@ -5,6 +5,8 @@
 #include "sendData.h"
 #include "connection.h"
 #include "config.h"
+#include "fleet_mission.h"
+#include "rfid_reader.h"
 
 WiFiClient espClient;
 PubSubClient mqtt(espClient);
@@ -13,21 +15,63 @@ PubSubClient mqtt(espClient);
 // MQTT Callback
 //==================================================
 
-void callback(char* topic, byte* payload, unsigned int length)
+void waitStartPosition()
 {
-    Serial.println("----------- MQTT -----------");
-    Serial.print("Topic : ");
-    Serial.println(topic);
+    Serial.println();
+    Serial.println("=================================");
+    Serial.println("Recherche de la position initiale...");
+    Serial.println("Placez le robot sur une carte RFID.");
+    Serial.println("=================================");
 
-    String message;
+    while (true)
+    {
+        if (rfid_available())
+        {
+            String uid = rfid_read_id();
 
-    for (unsigned int i = 0; i < length; i++)
-        message += (char)payload[i];
+            Serial.print("UID detecte : ");
+            Serial.println(uid);
 
-    Serial.print("Message : ");
-    Serial.println(message);
+            // Recherche dans la table des noeuds
+            for (int i = 0; i < NODE_COUNT; i++)
+            {
+                if (uid.equalsIgnoreCase(nodes[i].uid))
+                {
+                    position = nodes[i].node;
 
-    // Ici tu traiteras tes messages
+                    Serial.println();
+                    Serial.print("Position initiale : ");
+                    Serial.println(position);
+
+                    return;
+                }
+            }
+
+            Serial.println("Carte RFID inconnue.");
+        }
+
+        delay(100);
+    }
+}
+
+void callback(char *topic, byte *payload, unsigned int length)
+{
+  Serial.println("----------- MQTT -----------");
+  Serial.print("Topic : ");
+  Serial.println(topic);
+
+  String message;
+
+  for (unsigned int i = 0; i < length; i++)
+    message += (char)payload[i];
+
+  Serial.print("Message : ");
+  Serial.println(message);
+
+  // Ici tu traiteras tes messages
+  Mission mission;
+  mission = json_to_mission(message, mission);
+  exec_mission(mission);
 }
 
 //==================================================
@@ -36,37 +80,40 @@ void callback(char* topic, byte* payload, unsigned int length)
 
 void setup()
 {
-    Serial.begin(115200);
+  Serial.begin(115200);
 
-    //------------------------------------------------
-    // WiFiManager
-    //------------------------------------------------
+  //------------------------------------------------
+  // WiFiManager
+  //------------------------------------------------
 
-    WiFiManager wm;
+  WiFiManager wm;
 
-    // wm.resetSettings(); // Décommenter pour effacer le WiFi enregistré
+  // wm.resetSettings(); // Décommenter pour effacer le WiFi enregistré
 
-    bool wifiOK = wm.autoConnect("ESP32-Setup");
+  bool wifiOK = wm.autoConnect("ESP32-Setup");
 
-    if (!wifiOK)
-    {
-        Serial.println("Connexion impossible");
+  if (!wifiOK)
+  {
+    Serial.println("Connexion impossible");
 
-        delay(3000);
-        ESP.restart();
-    }
+    delay(3000);
+    ESP.restart();
+  }
+  rfid_init();
+  setupMotors();
+  waitStartPosition();
 
-    Serial.println();
-    Serial.println("WiFi connecté");
-    Serial.print("IP : ");
-    Serial.println(WiFi.localIP());
+  Serial.println();
+  Serial.println("WiFi connecté");
+  Serial.print("IP : ");
+  Serial.println(WiFi.localIP());
 
-    //------------------------------------------------
-    // MQTT
-    //------------------------------------------------
+  //------------------------------------------------
+  // MQTT
+  //------------------------------------------------
 
-    mqtt.setServer(MQTT_SERVER, MQTT_PORT);
-    mqtt.setCallback(callback);
+  mqtt.setServer(MQTT_SERVER, MQTT_PORT);
+  mqtt.setCallback(callback);
 }
 
 //==================================================
@@ -75,46 +122,55 @@ void setup()
 
 void loop()
 {
-    //------------------------------------------------
-    // Vérification WiFi
-    //------------------------------------------------
+  //------------------------------------------------
+  // Vérification WiFi
+  //------------------------------------------------
 
-    if (WiFi.status() != WL_CONNECTED)
+  if (WiFi.status() != WL_CONNECTED)
+  {
+    Serial.println("WiFi perdu");
+
+    WiFi.reconnect();
+
+    while (WiFi.status() != WL_CONNECTED)
     {
-        Serial.println("WiFi perdu");
-
-        WiFi.reconnect();
-
-        while (WiFi.status() != WL_CONNECTED)
-        {
-            delay(500);
-            Serial.print(".");
-        }
-
-        Serial.println();
-        Serial.println("WiFi reconnecté");
+      delay(500);
+      Serial.print(".");
     }
 
-    //------------------------------------------------
-    // Vérification MQTT
-    //------------------------------------------------
+    Serial.println();
+    Serial.println("WiFi reconnecté");
+  }
 
-    if (!mqtt.connected())
-        reconnectMQTT();
+  //------------------------------------------------
+  // Vérification MQTT
+  //------------------------------------------------
 
-    mqtt.loop();
+  if (!mqtt.connected())
+    reconnectMQTT();
 
-    //------------------------------------------------
-    // Exemple d'envoi toutes les 5 secondes
-    //------------------------------------------------
+  mqtt.loop();
 
-    static unsigned long precedent = 0;
+  //------------------------------------------------
+  // Exemple d'envoi toutes les 5 secondes
+  //------------------------------------------------
 
-    if (millis() - precedent > 5000)
-    {
-        precedent = millis();
+  /*
+  if (rfid_available())
+  {
+    String id = rfid_read_id();
 
-        envoyerMessage("Bonjour depuis ESP32");
-        envoyerStatus();
-    }
+    Serial.print("RFID detecte : ");
+    Serial.println(id);
+  }*/
+
+  static unsigned long precedent = 0;
+
+  if (millis() - precedent > 5000)
+  {
+    precedent = millis();
+
+    envoyerMessage("Bonjour depuis ESP32");
+    envoyerStatus();
+  }
 }
